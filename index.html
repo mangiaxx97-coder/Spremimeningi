@@ -2637,6 +2637,7 @@ const QUIZ=[
 [5,'Libri e fumetti','Qual era il vero cognome di Alberto Moravia?','Pincherle','Schmitz','Tranquilli','Suckert'],
 [5,'Libri e fumetti','Qual era il vero nome di Stendhal?','Henri Beyle','François-Marie Arouet','Jean-Baptiste Poquelin','Charles Dodgson'],
 [5,'Libri e fumetti','Quale autore ha creato Corto Maltese?','Hugo Pratt','Milo Manara','Guido Crepax','Sergio Bonelli'],
+[2,'Scienza','Di che sesso sono quasi tutte le lumache di terra?','Maschio e femmina insieme','Maschi o femmine, come noi','Tutte femmine','Dipende dalla temperatura'],
 ];
 // Vero o falso: [frase, vera?, spiegazione]
 const VF=[
@@ -3127,6 +3128,8 @@ function step(){
   ask(ty);
 }
 function pick(name,bank,lev){ // prima le domande mai viste, del livello giusto, di argomento diverso dalla precedente
+  // domande che devono uscire in ogni partita
+  if(name==='quiz'&&H.G.ln>1){const v=(H.G.u.quiz??=[]),i=bank.findIndex((q,i)=>/lumache di terra/.test(q[2])&&H.G.lvl>=q[0]&&!v.includes(i));if(i>=0){v.push(i);H.G.cat=bank[i][1];return bank[i]}}
   const G=H.G,u=G.u[name]??=[],old=new Set(LS.get('used.'+name,[]));let c=bank.map((_,i)=>i).filter(i=>!u.includes(i));if(!c.length){u.length=0;c=bank.map((_,i)=>i)}
   if(lev){const d=Math.min(...c.map(i=>Math.abs(lev(bank[i])-G.lvl)));c=c.filter(i=>Math.abs(lev(bank[i])-G.lvl)===d)}
   const f=c.filter(i=>!old.has(i));if(f.length)c=f;else{LS.set('used.'+name,[...old].filter(i=>!c.includes(i)))}
