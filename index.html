@@ -2748,6 +2748,13 @@ const REBUS=[
 ['Canzone','⭐⬇️👶❄️','Tu scendi dalle stelle','Astro del ciel','Volare','Stella stai'],
 ];
 
+// Ordine delle risposte fisso per ogni domanda: così combacia con la voce registrata
+const ordine=(right,wr)=>{const a=[right,...wr];let h=2166136261;for(const c of a.join('|'))h=Math.imul(h^c.charCodeAt(0),16777619);for(let i=3;i>0;i--){h=Math.imul(h^(h>>>15),2246822507)^(h>>>13);const j=(h>>>0)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+// Nomi pronunciabili per gli oggetti e i frutti di "Occhio!"
+const NOMI={'🎩':'Il cappello','🧦':'I calzini','🥁':'Il tamburo','🔑':'La chiave','🕯️':'La candela','🎈':'Il palloncino','🧲':'La calamita','🪴':'La pianta','📎':'La graffetta','🍕':'La pizza','🧀':'Il formaggio','⚽':'Il pallone','🎸':'La chitarra','🪁':"L'aquilone",'🧊':'Il ghiaccio','🔔':'La campana','🥨':'Il bretzel','🐌':'La lumaca','🦆':"L'anatra",'🌵':'Il cactus'};
+const CONTA={'🍋':'Contate i limoni.','🍓':'Contate le fragole.','🍇':"Contate i grappoli d'uva.",'🍒':'Contate le ciliegie.','🥝':'Contate i kiwi.','🍍':'Contate gli ananas.'};
+const giusta=t=>`La risposta giusta è: ${t}.`;
+
 // Mini client MQTT 3.1.1 su WebSocket. Si collega a più server pubblici insieme:
 // se uno non risponde, il gioco continua con gli altri.
 const BROKERS=window.__BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt','wss://mqtt.eclipseprojects.io/mqtt'];
@@ -2910,21 +2917,37 @@ const Mus={mode:'',i:0,t:0,g:null,duck:1,
 setInterval(()=>Mus.run(),120);
 
 // ===================== VOCE CHE LEGGE =====================
-const Voce={on:false,k:0,keep:[],
- ok(){return SET.leggi&&Snd.on&&'speechSynthesis' in window},
+// Voce registrata (cartella audio). Se una frase non c'è o non si carica, legge la voce dell'iPad.
+const Reg={man:null,buf:new Map(),dec:new Map(),
+ async init(){if(this.man||this.go)return;this.go=1;try{const r=await fetch('audio/voce.json');if(!r.ok)throw 0;const j=await r.json();this.man=j.clip;this.fill(j.file)}catch(e){this.go=0}},
+ async raw(f){if(!this.buf.has(f)){const p=fetch('audio/'+f+'.mp3').then(r=>{if(!r.ok)throw Error(f);return r.arrayBuffer()});this.buf.set(f,p);p.catch(()=>this.buf.delete(f))}return this.buf.get(f)},
+ async get(f){if(this.dec.has(f))return this.dec.get(f);const a=(await this.raw(f)).slice(0),b=await new Promise((ok,no)=>{const p=Snd.ac.decodeAudioData(a,ok,no);p?.then?.(ok,no)});this.dec.set(f,b);if(this.dec.size>14)this.dec.delete(this.dec.keys().next().value);return b},
+ // scarica tutto in anticipo, un po' alla volta: se la rete cade, la voce continua
+ async fill(fs){fs=[...fs];const w=async()=>{while(fs.length){try{await this.raw(fs.shift())}catch(e){await new Promise(r=>setTimeout(r,1500))}}};w();w();w()}};
+const Voce={on:false,k:0,keep:[],src:[],tm:[],
+ ok(){return SET.leggi&&Snd.on&&(!!Reg.man||'speechSynthesis' in window)},
  best(){const v=speechSynthesis.getVoices().filter(x=>/^it/i.test(x.lang)),s=x=>(/premium/i.test(x.name+x.voiceURI)?4:0)+(/enhanced|ottimizzata|migliorata/i.test(x.name+x.voiceURI)?3:0)+(/alice|federica|emma|google/i.test(x.name)?2:0)-(/eloquence|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i.test(x.name+x.voiceURI)?5:0);return v.sort((a,b)=>s(b)-s(a))[0]},
- stop(){this.k++;this.on=false;this.mark(-1);try{speechSynthesis.cancel()}catch(e){}},
+ stop(){this.k++;this.on=false;this.mark(-1);clearTimeout(this.cap);this.tm.forEach(clearTimeout);this.tm=[];this.src.forEach(s=>{try{s.stop()}catch(e){}});this.src=[];try{if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();this.busy=1}}catch(e){}},
  mark(i){document.querySelectorAll('.opt').forEach((o,j)=>o.classList.toggle('letta',j===i))},
  // frasi: testo oppure [testo, indice della risposta da evidenziare]
- say(fr,end){fr=[].concat(fr===undefined?[]:Array.isArray(fr)?fr:[fr]);const busy=(()=>{try{return speechSynthesis.speaking||speechSynthesis.pending}catch(e){return false}})();this.stop();if(!this.ok()||!fr.length)return end?.();
-  const k=this.k,go=()=>{if(k!==this.k)return;this.on=true;const vo=this.best();let left=fr.length;const chars=fr.reduce((n,f)=>n+(Array.isArray(f)?f[0]:f).length,0);
-   const fin=()=>{if(k!==this.k)return;clearTimeout(this.cap);this.on=false;this.mark(-1);this.k++;end?.()};clearTimeout(this.cap);this.cap=setTimeout(fin,3500+chars*105);
-   this.keep=fr.map(f=>{const [t,i]=Array.isArray(f)?f:[f,-1],u=new SpeechSynthesisUtterance(t);u.lang='it-IT';if(vo)u.voice=vo;u.rate=1.02;u.onstart=()=>{if(k===this.k)this.mark(i)};u.onend=u.onerror=()=>{if(k===this.k&&--left<=0)fin()};return u});
+ say(fr,end){fr=Array.isArray(fr)?fr:[fr];fr=fr.map(f=>Array.isArray(f)?f:[f,-1]).filter(f=>f[0]);this.stop();if(!this.ok()||!fr.length)return end?.();
+  const k=this.k,fin=()=>{if(k!==this.k)return;this.stop();end?.()};this.on=true;
+  const cl=fr.map(f=>Reg.man?.[f[0]]);
+  if(Snd.ac&&cl.every(Boolean))this.reg(fr,cl,k,fin).catch(()=>{if(k===this.k)this.ipad(fr,k,fin)});else this.ipad(fr,k,fin)},
+ async reg(fr,cl,k,fin){const a=Snd.ac;
+  const bs=await Promise.race([Promise.all(cl.map(c=>Reg.get(c[0]))),new Promise((_,no)=>setTimeout(()=>no(Error('lento')),2500))]);
+  if(k!==this.k)return;if(a.state!=='running'){await Promise.race([a.resume(),new Promise(r=>setTimeout(r,600))]);if(k!==this.k)return;if(a.state!=='running')throw Error('audio fermo')}
+  let t=.12;cl.forEach(([f,s,d],i)=>{const o=a.createBufferSource();o.buffer=bs[i];o.connect(a.destination);o.start(a.currentTime+t,Math.max(0,s-.03),d+.13);this.src.push(o);const p=fr[i][2];if(p){const l=p.map(x=>x.length+4),T=l.reduce((x,y)=>x+y);let c=0;l.forEach((n,j)=>{this.tm.push(setTimeout(()=>{if(k===this.k)this.mark(j)},(t+d*c/T)*1000));c+=n})}
+   else this.tm.push(setTimeout(()=>{if(k===this.k)this.mark(fr[i][1])},t*1000));t+=d+(/,$/.test(fr[i][0])?.32:.22)});
+  window.__reg=(window.__reg||0)+cl.length;this.tm.push(setTimeout(fin,t*1000))},
+ ipad(fr,k,fin){fr=fr.flatMap(f=>f[2]?f[2].map((t,i)=>[t+',',i]):[f]);if(!('speechSynthesis' in window))return fin();const go=()=>{if(k!==this.k)return;const vo=this.best();let left=fr.length;this.cap=setTimeout(fin,3500+fr.reduce((n,f)=>n+f[0].length,0)*105);
+   this.keep=fr.map(([t,i])=>{const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';if(vo)u.voice=vo;u.rate=1.02;u.onstart=()=>{if(k===this.k)this.mark(i)};u.onend=u.onerror=()=>{if(k===this.k&&--left<=0)fin()};return u});
    try{this.keep.forEach(u=>speechSynthesis.speak(u))}catch(e){fin()}};
-  busy?setTimeout(go,90):go()}};
+  if(this.busy){this.busy=0;setTimeout(go,90)}else go()}};
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
 const parla=(t,end)=>Voce.say(t,end);
-const risposte=Q=>Q.ty==='vf'?['Vero, o falso?']:(Q.opts||[]).map((t,i)=>[`${LET[i]}: ${t}.`,i]);
+// le quattro risposte in una frase sola, come un presentatore; numeri e oggetti di "Occhio!" uno per uno
+const risposte=Q=>{if(Q.ty==='vf')return['Vero, o falso?'];const o=(Q.opts||[]).map(t=>NOMI[t]||t);if(!o.length)return[];const k=o.join(', ')+'?';return Reg.man?.[k]?[[k,-1,o]]:o.map((t,i)=>[t+',',i])};
 
 // ===================== TABELLONE (iPad) =====================
 const TEST=window.__TEST||{};              // accelera i tempi solo nelle prove automatiche
@@ -2980,13 +3003,14 @@ function mark(p){Snd.ans();document.querySelector(`.pl[data-id="${CSS.escape(p.i
 // ---------- schermate ----------
 const ground=l=>document.body.style.background=l?LBG[l]:'';
 function home(){
+  Reg.init();
   document.body.className='';ground(0);H.ph='home';
   const sv=LS.get('save'),can=sv&&Date.now()-sv.t<8*36e5&&sv.G;
   app.innerHTML=`<div class="home">${mascot()}<h1>Spremimeningi</h1><p>Il quiz di gruppo: un tabellone per tutti, il telefono come pulsantiera.</p>
   <div class="row"><button class="btn" id="bHost">Questo è il tabellone</button>${can?'<button class="btn w" id="bRes">Riprendi la partita</button>':''}</div>
   <div class="codein"><input id="cod" maxlength="4" placeholder="Codice" aria-label="Codice partita" autocapitalize="characters" autocomplete="off"><button class="btn w" id="bCod">Gioca col telefono</button></div></div>`;
   $('#bHost').onclick=()=>{Snd.init();sveglio();parla('Benvenuti a Spremimeningi!');lobby()};
-  if(can)$('#bRes').onclick=()=>{Snd.init();sveglio();parla('Bentornati!');resume(sv)};
+  if(can)$('#bRes').onclick=()=>{Snd.init();sveglio();parla('Bentornati! Si riprende.');resume(sv)};
   $('#bCod').onclick=()=>{const c=$('#cod').value.trim().toUpperCase();if(/^[A-Z]{4}$/.test(c)){location.hash=c;location.reload()}else $('#cod').focus()};
 }
 function connect(code){H.code=code;H.net?.kill();H.net=new Net(code,'host',onMsg,up=>{H.up=up;netUI();if(up)cast()})}
@@ -3021,7 +3045,7 @@ function opzioni(){
   const q=x=>v.querySelector(x),out=()=>v.remove();
   v.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{SET.sec=+b.dataset.s;saveSet();draw()});v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{SET.tipi[b.dataset.t]=SET.tipi[b.dataset.t]?0:1;saveSet();draw()});
   q('#mie').onclick=()=>{out();editor()};q('#bots').onclick=()=>{bots();out()};q('#come').onclick=()=>{out();spiega(lobby)};v.querySelectorAll('[data-mu]').forEach(b=>b.onclick=()=>{SET.musica=+b.dataset.mu;saveSet();draw()});v.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{SET.leggi=b.dataset.l==='1';saveSet();SET.leggi?parla('Va bene, leggo io.'):Voce.stop();draw()});
-  q('#pv').onclick=()=>{SET.leggi=true;saveSet();draw();parla(['Qual è la capitale della Francia?','A: Parigi.','B: Roma.'])};
+  q('#pv').onclick=()=>{SET.leggi=true;saveSet();draw();parla(['Qual è la capitale della Francia?',...risposte({opts:['Parigi','Roma','Londra','Madrid']})])};
   if(q('#mid'))q('#mid').onclick=()=>{out();midnight(lobby)};q('#ch').onclick=out};draw();
 }
 function full(){const d=document;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const e=d.documentElement;(e.requestFullscreen||e.webkitRequestFullscreen)?.call(e)}}
@@ -3063,7 +3087,7 @@ function spiega(fine){
     $('#sSalta').onclick=()=>{Snd.init();out()};$('#sAv').onclick=()=>{Snd.init();clearTimeout(H.T);next()};
     if(i===2){const f=$('#jf');f?.animate([{transform:'translateY(112px)'},{transform:'none'}],{duration:7000,fill:'forwards'});$('#jn').textContent='20'}
     Snd.board();setPh('intro');const base=2500+(a.length+b.length)*60,t0=Date.now();
-    if(!Voce.ok())return after(base,next);after(base+7000,next);parla([a+'.',b],()=>{if(k===H.tk)after(Math.max(700,base*.8-(Date.now()-t0)*SP),next)})};next()}
+    if(!Voce.ok())return after(base,next);after(base+7000,next);parla([/[!?]$/.test(a)?a:a+'.',i===4&&extra.length&&!(extra.length===2&&t.rebus&&t.occhio)?"Tra un quiz e l'altro troverete anche altri giochi. Vietato suggerire. Vinca il cervello migliore!":b],()=>{if(k===H.tk)after(Math.max(700,base*.8-(Date.now()-t0)*SP),next)})};next()}
 function start(){if(!H.ps.size||H.G||H.ph!=='lobby')return;H.spieg?via():spiega(via)}
 function via(){list().forEach(p=>Object.assign(p,{score:0,st:0,right:0,tot:0,ms:0,rank:1}));
   H.G={lvl:0,el:0,lel:0,cyc:[],n:0,ln:0,u:{},seen:{quiz:1},cat:'',x:0,mie:shuf(LS.get('mie',[]).map((_,i)=>i))};H.at=Date.now();H.midDone=false;nextLevel()}
@@ -3090,7 +3114,7 @@ function strip(){const s=$('#strip');if(!s)return;const no=['intro','board','fin
 
 function nextLevel(){const G=H.G;clock();G.lvl++;G.lel=0;G.ln=0;G.cyc=[];if(G.lvl>5)return finale();
   H.Q=null;const pts=LPT[G.lvl];H.info={tt:LIV[G.lvl],tip:`Livello ${G.lvl} di 5. Ogni risposta giusta vale fino a ${nf(pts*2)} punti.`};H.ph='intro';
-  shell(`<div class="intro">${mascot()}<h2>${LIV[G.lvl]}</h2><p>${H.info.tip}</p></div>`);Snd.intro();parla('Livello '+G.lvl+'. '+LIV[G.lvl]);setPh('intro');save();after(6000,step)}
+  shell(`<div class="intro">${mascot()}<h2>${LIV[G.lvl]}</h2><p>${H.info.tip}</p></div>`);Snd.intro();parla(`Livello ${G.lvl}. ${LIV[G.lvl]}.`);setPh('intro');save();after(6000,step)}
 function step(){
   if(!H.G)return;clock();save();const G=H.G;tok();
   if(H.wantPause)return pausa();
@@ -3109,12 +3133,12 @@ function pick(name,bank,lev){ // prima le domande mai viste, del livello giusto,
   if(name==='quiz'){const g=c.filter(i=>bank[i][1]!==G.cat);if(g.length)c=g}
   const i=c[rnd(c.length)];u.push(i);LS.set('used.'+name,[...new Set([...LS.get('used.'+name,[]),i])]);if(name==='quiz')G.cat=bank[i][1];return bank[i];
 }
-const four=(Q,right,wr)=>{Q.opts=shuf([right,...wr]);Q.right=Q.opts.indexOf(right);Q.okTxt=right};
+const four=(Q,right,wr,fisso)=>{Q.opts=fisso?ordine(right,wr):shuf([right,...wr]);Q.right=Q.opts.indexOf(right);Q.okTxt=right};
 function make(ty){
   const G=H.G,Q={id:uid(),ty,ans:{},res:{},dur:SET.sec*1000,pts:LPT[G.lvl]};
   if(ty==='quiz'){const my=LS.get('mie',[]);if(G.mie.length&&G.n%6===3){const q=my[G.mie.pop()];if(q){Q.cat='Domanda di casa';Q.t=q[0];four(Q,q[1],q.slice(2));return Q}}
-    const q=pick('quiz',QUIZ,x=>x[0]);Q.cat=q[1];Q.t=q[2];four(Q,q[3],q.slice(4))}
-  if(ty==='rebus'){const q=pick('rebus',REBUS,x=>({Film:1.5,Fiaba:1.5,Canzone:3,'Modo di dire':4})[x[0]]);Q.cat='Rebus: '+q[0].toLowerCase();Q.emo=q[1];Q.t='Cosa dicono le faccine?';four(Q,q[2],q.slice(3))}
+    const q=pick('quiz',QUIZ,x=>x[0]);Q.cat=q[1];Q.t=q[2];four(Q,q[3],q.slice(4),1)}
+  if(ty==='rebus'){const q=pick('rebus',REBUS,x=>({Film:1.5,Fiaba:1.5,Canzone:3,'Modo di dire':4})[x[0]]);Q.cat='Rebus: '+q[0].toLowerCase();Q.emo=q[1];Q.t='Cosa dicono le faccine?';four(Q,q[2],q.slice(3),1)}
   if(ty==='vf'){const q=pick('vf',VF);Q.cat='Vero o falso?';Q.t=q[0];Q.opts=['Vero','Falso'];Q.right=q[1]?0:1;Q.okTxt=Q.opts[Q.right];Q.note=q[2]}
   if(ty==='stima'){const q=pick('stima',STIMA);Q.cat='A occhio e croce';Q.t=q[0];Q.val=q[1];Q.unit=q[2];Q.dur+=12000;Q.okTxt=(q[1]>999&&q[1]<2100&&!q[2]?String(q[1]):nf(q[1]))+(q[2]?' '+q[2]:'')}
   if(ty==='occhio'){Q.g=['cups','count','miss','seq'][(G.eye=(G.eye??rnd(4))+1)%4];eyeMake(Q,G.lvl)}
@@ -3131,7 +3155,7 @@ function ask(ty){
   // con la voce accesa le risposte compaiono quando la domanda è stata letta
   const base=clamp(1800+Q.t.length*42,2600,6000),t0=Date.now(),go=()=>open(Q);
   if(!Voce.ok()){Voce.stop();return after(base,go)}
-  after(base+3500+Q.t.length*60,go);parla([(Q.emo?Q.cat+'. ':'')+Q.t],()=>{if(H.Q===Q&&H.ph==='read')after(Math.max(300,base-(Date.now()-t0)*SP),go)});
+  after(base+3500+Q.t.length*60,go);parla(Q.emo?[Q.cat+'.',Q.t]:[Q.t],()=>{if(H.Q===Q&&H.ph==='read')after(Math.max(300,base-(Date.now()-t0)*SP),go)});
 }
 const jar=()=>`<div class="jar" id="jar"><svg viewBox="0 0 120 130"><defs><clipPath id="jc"><path d="M16 14h88l-9 100q-1 8-10 8H35q-9 0-10-8Z"/></clipPath></defs><path d="M16 14h88l-9 100q-1 8-10 8H35q-9 0-10-8Z" fill="#fffdf7"/><g clip-path="url(#jc)"><rect id="jf" x="0" y="14" width="120" height="112" fill="#f0708c"/></g><path d="M16 14h88l-9 100q-1 8-10 8H35q-9 0-10-8Z" fill="none" stroke="#2a0f2e" stroke-width="7" stroke-linejoin="round"/></svg><b id="jn"></b></div>`;
 function drawQ(Q,rev){
@@ -3159,7 +3183,7 @@ function reveal(){
   if(Q.opts)drawQ(Q,true);
   else shell(`<div class="intro"><p>${esc(Q.ty==='stima'?Q.t:Q.cat)}</p><div class="${Q.okTxt.length>14?'':'huge'}" ${Q.okTxt.length>14?'style="font:400 calc(var(--u)*9)/1.05 var(--tit)"':''}>${esc(Q.okTxt)}</div><div class="near">${Q.rk.slice(0,6).map((p,i)=>`<div style="animation-delay:${.4+i*.15}s">${avatar(p.av,i?'':'g')}${esc(p.name)} ${Q.ty==='riflessi'?Math.round(Q.ans[p.id].v)+' ms':nf(Q.ans[p.id].v)}</div>`).join('')}</div></div>`);
   if(Q.g==='cups')Q.note='';
-  const some=Object.values(Q.res).some(r=>r[0]);some?Snd.ok():Snd.no();if(some)Fx.conf(40);parla((some?'':'Nessuno ha indovinato. ')+(Q.opts?'La risposta giusta è: '+Q.okTxt+'.':Q.okTxt)+(Q.ty==='vf'?' '+Q.note:''));
+  const some=Object.values(Q.res).some(r=>r[0]);some?Snd.ok():Snd.no();if(some)Fx.conf(40);parla([...(some?[]:['Nessuno ha indovinato.']),...(Q.ty==='vf'?[Q.okTxt+'!',Q.note]:Q.opts||Q.ty==='stima'?[giusta(NOMI[Q.okTxt]||Q.okTxt)]:some?['Complimenti!']:[])]);
   setPh('reveal');H.Q.ans=Q.ans;if(H.G.ln%6===0)H.G.brd=1;
   after(Q.note||!Q.opts?8500:7000,step);
 }
@@ -3167,7 +3191,7 @@ function board(){
   H.Q=null;H.ph='board';const a=ranked().slice(0,16),mx=Math.max(1,a[0]?.score);
   shell(`<div class="board ${a.length>7?'two':''}"><h2>Classifica</h2>${a.map((p,i)=>`<div class="bl"><u></u><i>${p.rank}</i>${avatar(p.av,i?'':'g')}<span>${esc(p.name)}${p.st>=3?` <s>${p.st} di fila!</s>`:''}</span><b>${nf(p.score)}</b></div>`).join('')}</div>`);
   document.querySelectorAll('.bl u').forEach((u,i)=>u.animate([{width:0},{width:a[i].score/mx*100+'%'}],{duration:900,delay:i*70,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}));
-  Snd.board();parla(a[0]&&a[0].score?`In testa c'è ${a[0].name}, con ${a[0].score} punti.`:'');setPh('board');after(9000,step);
+  Snd.board();parla('Ecco la classifica!');setPh('board');after(9000,step);
 }
 function finale(){
   LS.del('save');window.__log?.push(['fine',H.G.n,Math.round(H.G.el/6e4)]);H.Q=null;H.G.lvl=5;H.ph='fine';const a=ranked(),pod=[a[1],a[0],a[2]],hh=[38,56,26];
@@ -3175,7 +3199,7 @@ function finale(){
   shell(`<div class="fin"><div class="pod">${pod.map((p,i)=>p?`<div>${avatar(p.av,'g')}<span>${esc(p.name)}<small>${nf(p.score)} punti</small></span><div class="bx" data-h="${hh[i]}">${p.rank}</div></div>`:'<div></div>').join('')}</div>
   <div class="side"><h2>${a[0]?`Vince ${esc(a[0].name)}!`:'Fine'}</h2>${cec?`<p class="aw">Più risposte giuste: <b>${esc(cec.name)}</b>, ${cec.right} su ${cec.tot}</p>`:''}${ful?`<p class="aw">Più veloce: <b>${esc(ful.name)}</b>, ${(ful.ms/ful.right/1000).toFixed(1).replace('.',',')} secondi di media</p>`:''}${a.slice(3,12).map(p=>`<div class="bl"><i>${p.rank}</i>${avatar(p.av)}<span>${esc(p.name)}</span><b>${nf(p.score)}</b></div>`).join('')}<button class="btn" id="riv">Nuova partita</button></div></div>`);
   document.querySelectorAll('.bx').forEach((b,i)=>b.animate([{height:0},{height:b.dataset.h+'%'}],{duration:900,delay:[700,1500,0][i],easing:'cubic-bezier(.2,1.2,.3,1)',fill:'forwards'}));
-  $('#riv').onclick=lobby;Snd.win();parla(a[0]?'Vince '+a[0].name:'');setPh('fine');const t=tok();(async()=>{for(let i=0;i<9;i++){await wait(1100,t);i%2?Fx.conf(90):Fx.fire()}})();
+  $('#riv').onclick=lobby;Snd.win();parla('La partita è finita. Complimenti al cervello vincitore!');setPh('fine');const t=tok();(async()=>{for(let i=0;i<9;i++){await wait(1100,t);i%2?Fx.conf(90):Fx.fire()}})();
 }
 // ---------- mezzanotte ----------
 function midnight(back){
@@ -3200,7 +3224,7 @@ const CUP='<svg viewBox="0 0 100 110"><path d="M22 6h56l16 98H6Z" fill="#fffdf7"
 async function eyeShow(Q){
   const t=tok();H.nextFn=null;H.ph='show';const u=()=>parseFloat(getComputedStyle($('.main')).fontSize)/1.9;
   const heads={cups:'Seguite il cervello',count:`Contate: ${Q.tg}`,miss:'Memorizzate gli oggetti',seq:"Memorizzate l'ordine dei colori"};
-  shell(`<div class="stage"><h2>${heads[Q.g]}</h2></div>`);parla(heads[Q.g]);setPh('show');const S=$('.stage'),D=(e,k,o)=>e.animate(k,{fill:'forwards',...o,duration:o.duration/SP,delay:(o.delay||0)/SP});
+  shell(`<div class="stage"><h2>${heads[Q.g]}</h2></div>`);parla(Q.g==='count'?CONTA[Q.tg]:heads[Q.g]+'.');setPh('show');const S=$('.stage'),D=(e,k,o)=>e.animate(k,{fill:'forwards',...o,duration:o.duration/SP,delay:(o.delay||0)/SP});
   if(Q.g==='cups'){
     const W=()=>u()*20,X=i=>(i-1.5)*W();S.insertAdjacentHTML('beforeend',`<div class="ball">${brain('#ff9db0')}</div>`+[0,1,2,3].map(()=>`<div class="cup">${CUP}</div>`).join(''));
     const cups=[...S.querySelectorAll('.cup')],ball=S.querySelector('.ball'),pos=[0,1,2,3];cups.forEach((c,i)=>c.style.transform=`translate(${X(i)}px,0)`);ball.style.transform=`translate(${X(Q.st)}px,0)`;
@@ -3211,7 +3235,7 @@ async function eyeShow(Q){
     await wait(500,t);
   }
   if(Q.g==='count'){const gap=620-H.G.lvl*60,w=S.clientWidth,h=S.clientHeight;Q.fly.forEach((f,i)=>{const e=document.createElement('div');e.className='fly';e.textContent=f;const r=Math.random()<.5,y=h*(.18+Math.random()*.6);e.style.cssText=`left:0;top:${y}px;transform:translateX(${r?w+200:-300}px)`;S.append(e);D(e,[{transform:`translateX(${r?w+40:-u()*12}px) rotate(0)`},{transform:`translateX(${r?-u()*12:w+40}px) rotate(${r?-300:300}deg)`}],{duration:3000+Math.random()*1200,delay:900+i*gap,easing:'linear'})});await wait(900+Q.fly.length*gap+3800,t)}
-  if(Q.g==='miss'){const g=a=>`<div class="grid8">${a.map((x,i)=>`<span style="animation-delay:${i*.08}s">${x}</span>`).join('')}</div>`;S.insertAdjacentHTML('beforeend',g(Q.set));await wait(6500+H.G.lvl*500,t);S.querySelector('.grid8').remove();await wait(700,t);S.querySelector('h2').textContent='Cosa manca adesso?';S.insertAdjacentHTML('beforeend',g(shuf(Q.set.filter(x=>x!==Q.okTxt))));Snd.board();await wait(4200,t)}
+  if(Q.g==='miss'){const g=a=>`<div class="grid8">${a.map((x,i)=>`<span style="animation-delay:${i*.08}s">${x}</span>`).join('')}</div>`;S.insertAdjacentHTML('beforeend',g(Q.set));await wait(6500+H.G.lvl*500,t);S.querySelector('.grid8').remove();await wait(700,t);S.querySelector('h2').textContent='Cosa manca adesso?';parla('Cosa manca adesso?');S.insertAdjacentHTML('beforeend',g(shuf(Q.set.filter(x=>x!==Q.okTxt))));Snd.board();await wait(4200,t)}
   if(Q.g==='seq'){S.insertAdjacentHTML('beforeend',`<div class="lamps">${K.map(k=>`<div class="${k}"></div>`).join('')}</div>`);const L=[...S.querySelectorAll('.lamps div')];await wait(1200,t);for(const c of Q.seq){L[c].classList.add('on');Snd.t([330,415,494,659][c],.35,'triangle',.25);await wait(Q.sp*.7,t);L[c].classList.remove('on');await wait(Q.sp*.4,t)}await wait(500,t)}
   open(Q);
 }
