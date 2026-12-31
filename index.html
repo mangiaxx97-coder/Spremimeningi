@@ -2638,6 +2638,21 @@ const QUIZ=[
 [5,'Libri e fumetti','Qual era il vero nome di Stendhal?','Henri Beyle','François-Marie Arouet','Jean-Baptiste Poquelin','Charles Dodgson'],
 [5,'Libri e fumetti','Quale autore ha creato Corto Maltese?','Hugo Pratt','Milo Manara','Guido Crepax','Sergio Bonelli'],
 [2,'Scienza','Di che sesso sono quasi tutte le lumache di terra?','Maschio e femmina insieme','Maschi o femmine, come noi','Tutte femmine','Dipende dalla temperatura'],
+[1,"Roba da ingegneri","Qual è il primo consiglio di ogni informatico?","Spegni e riaccendi","Compra un computer nuovo","Chiama un ingegnere","Soffia nella presa"],
+[1,"Roba da ingegneri","Quanti bit ci sono in un byte?","8","4","10","16"],
+[1,"Roba da ingegneri","Quale di questi è un linguaggio di programmazione?","Python","Bluetooth","Photoshop","Wi-Fi"],
+[2,"Roba da ingegneri","Quanto fa 2 alla decima?","1024","1000","512","2048"],
+[2,"Roba da ingegneri","Con quale unità si misura la resistenza elettrica?","Ohm","Volt","Ampere","Watt"],
+[2,"Roba da ingegneri","Quale codice di errore compare quando una pagina web non esiste?","404","500","302","200"],
+[3,"Roba da ingegneri","Quanto vale in decimale il numero binario 1010?","10","8","12","20"],
+[3,"Roba da ingegneri","Chi ha inventato il World Wide Web?","Tim Berners-Lee","Bill Gates","Steve Jobs","Linus Torvalds"],
+[3,"Roba da ingegneri","Quale materiale resiste bene se lo schiacci e male se lo tiri?","Calcestruzzo","Acciaio","Alluminio","Fibra di carbonio"],
+[4,"Roba da ingegneri","Quale porta usa di norma il protocollo HTTPS?","443","80","22","8080"],
+[4,"Roba da ingegneri","Che complessità ha la ricerca binaria in una lista ordinata?","Logaritmica","Lineare","Quadratica","Costante"],
+[4,"Roba da ingegneri","Quanto vale in decimale il numero esadecimale FF?","255","256","128","155"],
+[5,"Roba da ingegneri","Quale codice HTTP significa \"Sono una teiera\"?","418","404","503","777"],
+[5,"Roba da ingegneri","A cosa serve il numero di Reynolds?","A capire se un flusso è turbolento","A misurare la durezza di un metallo","A calcolare la portata di un cavo","A prevedere la rottura per fatica"],
+[5,"Roba da ingegneri","Quanto vale circa il modulo di Young dell'acciaio?","210 GPa","70 GPa","21 GPa","400 GPa"],
 ];
 // Vero o falso: [frase, vera?, spiegazione]
 const VF=[
@@ -3130,6 +3145,8 @@ function step(){
 function pick(name,bank,lev){ // prima le domande mai viste, del livello giusto, di argomento diverso dalla precedente
   // domande che devono uscire in ogni partita
   if(name==='quiz'&&H.G.ln>1){const v=(H.G.u.quiz??=[]),i=bank.findIndex((q,i)=>/lumache di terra/.test(q[2])&&H.G.lvl>=q[0]&&!v.includes(i));if(i>=0){v.push(i);H.G.cat=bank[i][1];return bank[i]}}
+  // due domande da ingegneri in ogni livello, ben distanziate
+  if(name==='quiz'&&H.G.ln>2&&H.G.ln-(H.G.ing??=-9)>9||name==='quiz'&&H.G.ln<(H.G.ing??-9)&&H.G.ln>2){const v=(H.G.u.quiz??=[]),c=bank.map((_,i)=>i).filter(i=>bank[i][1]==='Roba da ingegneri'&&bank[i][0]===H.G.lvl&&!v.includes(i));if(c.length){const i=c[rnd(c.length)];v.push(i);H.G.ing=H.G.ln;H.G.cat=bank[i][1];return bank[i]}}
   const G=H.G,u=G.u[name]??=[],old=new Set(LS.get('used.'+name,[]));let c=bank.map((_,i)=>i).filter(i=>!u.includes(i));if(!c.length){u.length=0;c=bank.map((_,i)=>i)}
   if(lev){const d=Math.min(...c.map(i=>Math.abs(lev(bank[i])-G.lvl)));c=c.filter(i=>Math.abs(lev(bank[i])-G.lvl)===d)}
   const f=c.filter(i=>!old.has(i));if(f.length)c=f;else{LS.set('used.'+name,[...old].filter(i=>!c.includes(i)))}
