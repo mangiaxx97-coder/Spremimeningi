@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Mondo Conteso</title>
+<meta name="description" content="Conquista del mondo a squadre: l'iPad fa da tabellone, i telefoni da quartier generale segreto.">
+<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#2391b5"><link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Lilita;src:url(lilita.woff2) format("woff2");font-display:swap}
+:root{--ink:#10303c;--mare:#2391b5;--fondo:#0d5a75;--oro:#ffd23f;color-scheme:light}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html,body{height:100%}
+body{margin:0;background:var(--mare);color:var(--ink);font:17px/1.4 ui-rounded,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+h1,h2,b,strong,button,.gn,text{font-family:Lilita,ui-rounded,system-ui,sans-serif;font-weight:400}h1,h2,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}h1,h2{line-height:1.03;text-wrap:balance}
+button{font-size:21px;color:var(--ink);background:var(--oro);border:0;border-radius:16px;padding:10px 20px;min-height:50px;box-shadow:0 5px 0 rgba(16,48,60,.55);cursor:pointer}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(16,48,60,.55)}button:disabled{background:#b9ccd3;color:#5c747d;box-shadow:0 5px 0 rgba(16,48,60,.2)}button:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2px}
+button.li{background:#dcebf0;font-size:18px;min-height:46px}
+input{font:26px Lilita,ui-rounded,system-ui,sans-serif;text-align:center;width:100%;padding:12px;border:0;border-radius:16px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
+.pag{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;padding:24px;overflow:auto}.pag h1{font-size:clamp(46px,11vw,96px);color:#fff}.pag p{color:#fff;font-size:20px;max-width:28em;text-wrap:balance}
+.col{display:grid;gap:14px;width:min(86vw,360px)}
+svg .alone path{fill:none;stroke-width:13;stroke-linejoin:round}svg .terre path{stroke:#10303c;stroke-width:1.300;stroke-linejoin:round;transition:fill .35s}svg .onde path{fill:none;stroke:#fff;stroke-opacity:.17;stroke-width:2.500;stroke-linecap:round}svg .rotte path{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:1 7;stroke-linecap:round;opacity:.85}
+svg .terre .sel{stroke:#fff;stroke-width:4}svg .terre .mira{stroke:#fff;stroke-width:4;stroke-dasharray:7 5}svg .terre .spento{fill-opacity:.42}
+.segno{transform:translate(var(--x),var(--y)) scale(var(--k,1))}.segno circle{fill:#10303c;stroke:#fff;stroke-width:2}.segno text{fill:#fff;text-anchor:middle;font-size:16px;pointer-events:none}.segno .nt{font-size:11px;stroke:#10303c;stroke-width:3px;paint-order:stroke;stroke-linejoin:round}.segno.spento{opacity:.4}
+.freccia{fill:none;stroke-width:6;stroke-linecap:round;stroke-dasharray:11 10;animation:corri .5s linear infinite;pointer-events:none}@keyframes corri{to{stroke-dashoffset:-21}}
+.salta circle{animation:salta .45s}@keyframes salta{40%{r:19px;fill:var(--oro)}}
+.cont text{text-anchor:middle;font-size:16px;fill:#10303c}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="fx" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60"></canvas>
+<section class="pag" id="casa"><h1>Mondo Conteso</h1><p>Squadre, dadi e obiettivi segreti. L’iPad è il tabellone, il telefono il vostro quartier generale.</p>
+  <div class="col"><button id="b-tab">Questo è il tabellone</button><button id="b-ris" class="li" hidden>Riprendi la partita</button><form id="f-cod" class="col" style="width:auto"><input id="codice" maxlength="4" placeholder="Codice" aria-label="Codice della partita" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase"><button class="li">Gioca col telefono</button></form></div></section>
+<section class="pag" id="ingresso" hidden><h1 style="font-size:clamp(40px,11vw,64px)">Come ti chiami?</h1><form id="entra" class="col"><input id="nome" maxlength="12" placeholder="Il tuo nome" aria-label="Il tuo nome" autocomplete="off" autocapitalize="words" spellcheck="false"><button>Entra</button></form></section>
+
+<style>
+#sala{position:fixed;inset:0;display:grid;grid-template-columns:minmax(260px,34vw) minmax(0,1fr)}
+#sala .inv{background:var(--fondo);color:#fff;padding:24px;display:grid;align-content:center;justify-items:center;gap:12px;text-align:center}
+#qr{background:#fff;border-radius:20px;padding:8px;width:min(100%,46vh)}#qr svg{display:block;width:100%;height:auto}#cod{font-size:58px;letter-spacing:.1em;line-height:1}
+#sala .pos{padding:24px clamp(18px,3vw,40px);display:grid;align-content:center;gap:18px}#sala h1{font-size:clamp(40px,5.4vw,68px);color:#fff}
+#posti{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#posti button{background:color-mix(in srgb,var(--q) 30%,#d5e8ee);color:var(--ink);text-align:left;min-height:80px;display:grid;align-content:center;padding:10px 18px}#posti .pieno{background:var(--q);color:var(--qt)}#posti b{font-size:27px;line-height:1.1}#posti span{font:600 16px/1.25 ui-rounded,system-ui,sans-serif;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#durate{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:#fff;font-size:18px}#durate button{font-size:18px;min-height:44px;padding:4px 16px;background:#dcebf0}#durate .si{background:#fff;outline:4px solid var(--oro)}
+#via{font-size:28px;min-height:66px}
+@media (orientation:portrait){#sala{grid-template-columns:none;grid-template-rows:auto minmax(0,1fr);overflow:auto}#qr{width:min(50vw,30vh)}}
+#tavolo{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#testa{background:var(--q);color:var(--qt);display:flex;align-items:center;gap:16px;padding:max(8px,env(safe-area-inset-top)) 18px 8px;transition:background .4s}
+#chi{font-size:36px;line-height:1}#cosa{font-size:20px;font-weight:600;flex:1}#giro,#cr{font-size:17px;font-weight:600;white-space:nowrap}#ct{font-size:40px;line-height:1;font-variant-numeric:tabular-nums}#ct.poco{animation:batti 1s infinite}@keyframes batti{50%{transform:scale(1.14)}}
+#mappa{width:100%;height:100%;display:block}
+#squadre{display:flex;gap:8px;padding:8px 12px max(8px,env(safe-area-inset-bottom));background:var(--fondo)}#squadre li{flex:1;background:var(--q);color:var(--qt);border-radius:14px;padding:7px 12px;border:4px solid transparent}#squadre .ora{border-color:#fff}#squadre .morta{opacity:.45;flex:.5}
+#squadre b{font-size:21px;line-height:1;margin-right:8px}#squadre span{font-size:15px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#squadre p{display:flex;gap:12px;font-size:13px;line-height:1.1;margin-top:3px}#squadre strong{font-size:22px;display:block;line-height:1}
+#log{position:fixed;left:14px;bottom:118px;display:grid;gap:4px;max-width:285px;pointer-events:none}#log li{background:rgba(255,255,255,.93);border-radius:10px;padding:3px 10px 3px 26px;font-size:15px;font-weight:600;position:relative;width:fit-content}#log li::before{content:"";position:absolute;left:8px;top:8px;width:12px;height:12px;border-radius:50%;background:var(--q)}#log li:nth-child(n+3){opacity:.65}
+#testa button{font-size:16px;min-height:44px;padding:4px 14px;background:#fff;box-shadow:0 3px 0 rgba(16,48,60,.45)}#tasti{position:fixed;right:12px;top:calc(max(8px,env(safe-area-inset-top)) + 62px);display:grid;gap:12px;background:#fff;border-radius:20px;padding:16px 16px 20px;box-shadow:0 8px 0 rgba(16,48,60,.5);z-index:15;text-align:center;font-weight:600}#tasti button{font-size:18px;background:#dcebf0}#cod2{display:block;font-size:36px;letter-spacing:.08em;line-height:1.1}#esci2{background:#e5352c!important;color:#fff}
+#dadi.alto{bottom:auto;top:84px}#dadi{position:fixed;left:50%;bottom:122px;transform:translateX(-50%);background:#fff;border-radius:24px;padding:14px 22px 16px;display:flex;align-items:center;gap:20px;box-shadow:0 8px 0 rgba(16,48,60,.5)}
+.lato{display:grid;justify-items:center;gap:6px;width:210px}.lato>b{font-size:20px;white-space:nowrap}.ar{font:34px/1 Lilita,ui-rounded,sans-serif}.ar em{font-style:normal;color:#d1201a;font-size:26px}.vs{font-size:18px}.riga{display:flex;gap:9px}
+.dado{width:54px;height:54px;border-radius:13px;background:var(--q);position:relative;display:block;border:3px solid var(--ink)}.gira .dado{animation:rotola .28s infinite linear}@keyframes rotola{50%{transform:rotate(11deg) translateY(-6px)}}.dado u{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff;left:50%;top:50%;box-shadow:0 0 0 1px rgba(16,48,60,.35)}
+.f2 u:nth-child(1),.f3 u:nth-child(1),.f4 u:nth-child(1),.f5 u:nth-child(1),.f6 u:nth-child(1){left:26%;top:26%}.f2 u:nth-child(2),.f3 u:nth-child(2),.f4 u:nth-child(2),.f5 u:nth-child(2),.f6 u:nth-child(2){left:74%;top:74%}.f4 u:nth-child(3),.f5 u:nth-child(3),.f6 u:nth-child(3){left:74%;top:26%}.f4 u:nth-child(4),.f5 u:nth-child(4),.f6 u:nth-child(4){left:26%;top:74%}.f6 u:nth-child(5){left:26%}.f6 u:nth-child(6){left:74%}
+.perde{opacity:.35}.fuori{opacity:.35;transform:scale(.8)}.vince{outline:4px solid var(--oro);outline-offset:1px}
+#annuncio{position:fixed;left:0;right:0;top:36%;background:var(--q);color:var(--qt);text-align:center;padding:20px;display:grid;gap:4px;pointer-events:none;animation:entra .35s;z-index:20;border-block:6px solid #fff}#annuncio b{font-size:clamp(44px,8vw,86px);line-height:1}#annuncio span{font-size:23px;font-weight:600}@keyframes entra{from{transform:scaleY(0)}}
+#fine{position:fixed;inset:0;background:var(--q);color:var(--qt);display:grid;place-content:center;gap:16px;text-align:center;padding:24px;overflow:auto;z-index:30}#fine h1{font-size:clamp(52px,9vw,104px)}#fine p{font-size:22px;font-weight:600}#fl{display:grid;gap:7px;width:min(90vw,820px);margin:auto}#fl li{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:14px;align-items:center;text-align:left;background:#fff;color:var(--ink);border-left:16px solid var(--q);border-radius:12px;padding:8px 16px;font-size:17px;font-weight:600}#fl b{font-size:22px}#fl strong{font-size:20px}#ancora{justify-self:center;background:#fff}
+#brindisi{position:fixed;inset:0;background:#6b1f8a;color:#fff;display:grid;place-content:center;justify-items:center;gap:20px;text-align:center;z-index:50}#conta{font-size:clamp(120px,26vw,300px);line-height:1;color:var(--oro)}
+</style>
+<section id="sala" hidden><div class="inv"><h2>Inquadra con il telefono</h2><div id="qr" role="img" aria-label="Codice QR per entrare"></div><b id="cod"></b><p id="rete" hidden></p></div>
+  <div class="pos"><h1>Mondo Conteso</h1><div id="posti"></div><div id="durate"><span>Durata</span><button data-min="45">45 min</button><button data-min="60">1 ora</button><button data-min="90">1 ora e mezza</button><button data-min="120">2 ore</button></div><button id="via" disabled>Servono 2 squadre</button></div></section>
+<section id="tavolo" hidden><header id="testa"><b id="chi"></b><span id="cosa"></span><span id="giro"></span><span id="cr"></span><b id="ct"></b><button id="pausa">Pausa</button><button id="menu">Menu</button></header><svg id="mappa" role="img" aria-label="Mappa del mondo"></svg><ul id="squadre"></ul>
+  <ul id="log"></ul><div id="dadi" hidden></div><div id="tasti" hidden><p>Codice per entrare<b id="cod2"></b></p><button id="audio">Audio sì</button><button id="pieno">Schermo intero</button><button id="esci">Chiudi partita</button><button id="esci2" hidden>Sì, chiudi davvero</button></div></section>
+<div id="annuncio" hidden></div>
+<section id="fine" hidden><h1 id="fv"></h1><p id="fp"></p><ol id="fl"></ol><button id="ancora">Nuova partita</button></section>
+<section id="brindisi" hidden><h2 style="font-size:40px">Fermi tutti, è quasi mezzanotte!</h2><b id="conta"></b><button id="ripr" hidden>Si torna in guerra</button></section>
+
+<style>
+#tel{position:fixed;inset:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:#e6f2f6}
+#tt{background:var(--q,var(--fondo));color:var(--qt,#fff);display:flex;align-items:baseline;justify-content:space-between;padding:max(10px,env(safe-area-inset-top)) 18px 10px}#tsq{font-size:27px;line-height:1.1}#tor{font-size:27px;font-variant-numeric:tabular-nums}#tor.poco{animation:batti 1s infinite}
+#mwrap{position:relative;background:var(--mare);height:min(40vh,56vw + 60px)}#mt{width:100%;height:100%;display:block;touch-action:manipulation}#mt .nt{display:none}#mt.vicino .nt{display:block}#mondo{position:absolute;right:8px;top:8px;font-size:15px;min-height:44px;padding:4px 12px;background:#fff}
+#pan{overflow:auto;padding:14px 16px 18px;display:grid;align-content:start;gap:12px;-webkit-overflow-scrolling:touch}
+.gn{font-size:25px;line-height:1.1;text-align:center;text-wrap:balance}.pc{text-align:center;font-size:17px}.ult{text-align:center;background:#fff;border-radius:12px;padding:8px 12px;font-weight:600;font-size:16px}.pl{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--q);margin-right:9px;vertical-align:-2px}
+.gr{width:100%;font-size:22px;min-height:58px;line-height:1.1}.ro{background:#e5352c;color:#fff}.oro{background:var(--oro)}.gr.li{font-size:18px;min-height:46px}
+.lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.lista button{background:var(--q);color:var(--qt);font-size:17px;line-height:1.05;text-align:left;display:flex;align-items:center;gap:9px;padding:7px 10px;min-height:52px}.lista b{background:#10303c;color:#fff;border-radius:50%;width:34px;height:34px;flex:none;display:grid;place-content:center;font-size:18px}.lista .on{outline:4px solid var(--ink);outline-offset:2px}
+.az3{display:flex;gap:9px;align-items:center;background:#fff;border-radius:16px;padding:9px 9px 13px 14px;position:sticky;top:-14px;z-index:2}.az3 span{flex:1;font-size:18px;font-weight:600;line-height:1.15}.az3 button{padding:6px 14px}
+.passi{display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr 1fr;gap:8px;align-items:center;text-align:center}.passi button{padding:4px;background:#dcebf0}.passi strong{font-size:44px;line-height:1}
+.sq6{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.sq6 button{background:var(--q);color:var(--qt);min-height:88px;display:grid;align-content:center;gap:2px;padding:8px}.sq6 b{font-size:26px;line-height:1}.sq6 span{font:600 15px/1.2 ui-rounded,system-ui,sans-serif}.sq6 .on{outline:5px solid var(--ink);outline-offset:2px}
+#fondo{padding:8px 16px max(14px,env(safe-area-inset-bottom));background:#fff}#bseg{width:100%;background:var(--ink);color:#fff}
+#foglio{position:fixed;inset:0;background:#e6f2f6;display:grid;align-content:start;gap:16px;padding:max(20px,env(safe-area-inset-top)) 18px 24px;overflow:auto;z-index:10}#foglio h2{font-size:28px}
+#fobw{background:var(--ink);color:#fff;border-radius:20px;padding:20px;min-height:128px;display:grid;align-content:center;gap:12px;text-align:center;touch-action:none}#fobw .v{display:none}#fobw.aperto .v{display:grid;gap:12px}#fobw.aperto .c{display:none}#fob{font-size:23px;line-height:1.15}.bar{height:16px;border-radius:8px;background:rgba(255,255,255,.25);overflow:hidden}#fpr{height:100%;background:var(--oro)}
+#fcarte{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#fcarte li{background:#fff;border-radius:14px;padding:12px 6px;display:grid;justify-items:center;text-align:center;gap:3px}#fcarte .mia{outline:4px solid var(--oro)}#fcarte span{font-size:14px;line-height:1.15}#fcarte .pc{grid-column:1/-1}.ic{width:46px;height:46px;fill:var(--ink)}
+.val{font-size:16px;background:#fff;border-radius:14px;padding:12px 16px;line-height:1.6}
+.botta #tel{animation:botta .4s}@keyframes botta{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+@media (orientation:landscape) and (max-height:560px){#tel{grid-template:"t t" auto "m p" minmax(0,1fr) "m f" auto/1fr 1fr}#tt{grid-area:t}#mwrap{grid-area:m;height:auto}#pan{grid-area:p}#fondo{grid-area:f}#mwrap[hidden]~#pan{grid-column:1/-1}}
+</style>
+<section id="tel" hidden><header id="tt"><b id="tsq"></b><b id="tor"></b></header><div id="mwrap" hidden><svg id="mt" aria-label="Mappa"></svg><button id="mondo" hidden>Tutto il mondo</button></div><div id="pan"></div><footer id="fondo" hidden><button id="bseg"></button></footer>
+  <div id="foglio" hidden><h2>Obiettivo segreto</h2><div id="fobw"><b class="c">Tieni premuto per leggere</b><div class="v"><b id="fob"></b><div class="bar"><div id="fpr"></div></div><span id="fpt"></span></div></div><h2>Carte</h2><ul id="fcarte"></ul>
+  <p class="val">Tre carri 4 armate, tre navi 6, tre aerei 8, una per tipo 10, jolly più due uguali 12. Ogni carta di un territorio vostro (bordo giallo) vale 2 in più.</p><button id="fchiudi">Torna alla mappa</button></div></section>
+
+<script src="qrcode.js"></script><script src="mappa.js"></script><script src="regole.js"></script><script src="rete.js"></script><script src="mappaui.js"></script><script src="tabellone.js"></script><script src="telefono.js"></script>
+<script>
+function vedi(k) { for (const i of ['casa', 'ingresso', 'tel']) document.getElementById(i).hidden = i !== k; }
+{ const g = i => document.getElementById(i), va = c => /^[A-Z]{4}$/.test(c), c = location.hash.slice(1).toUpperCase(), sv = cogli('mc-partita');
+  if (va(c)) avviaTelefono(c); addEventListener('hashchange', () => location.reload());
+  g('b-tab').onclick = () => avviaTabellone(); if (sv && sv.S && Date.now() - sv.t < 12 * 36e5) { g('b-ris').hidden = false; g('b-ris').onclick = () => avviaTabellone(sv); }
+  g('f-cod').onsubmit = e => { e.preventDefault(); const k = g('codice').value.trim().toUpperCase(); va(k) ? location.hash = k : g('codice').focus(); }; }
+</script></body></html>
