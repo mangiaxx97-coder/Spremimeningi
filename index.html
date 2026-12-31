@@ -136,6 +136,7 @@ svg{display:block}.brain{overflow:visible}
 .r-si .av{animation:festa .9s both}.r-si .av svg{animation:balla .7s .9s ease-in-out infinite}
 .r-no .av{animation:spiaccica .8s both}.r-no .av svg{animation:trema .28s .8s 5}
 .pt{display:block;font:400 clamp(44px,15vw,76px)/1.1 var(--tit);color:var(--sun);animation:pop .6s .5s both}
+.nt{display:block;margin-top:14px;padding:12px 16px;border-radius:18px;background:rgba(42,15,46,.35);font-size:17px}
 .gocce{position:fixed;inset:0;overflow:hidden;pointer-events:none}.gocce i{position:absolute;top:0;width:14px;height:22px;border-radius:50% 50% 50% 50%/65% 65% 38% 38%;background:var(--pink);transform:translateY(-20vh);animation:piove 1.5s ease-in infinite}
 .ph>*:not(.gocce){position:relative}
 .pl.rok svg{animation:balla .6s ease-in-out infinite}.pl.rko svg{animation:shake .5s}.pl b{color:var(--sun)}.pl.rko{opacity:.6!important}
@@ -2764,6 +2765,209 @@ const REBUS=[
 ['Canzone','⭐⬇️👶❄️','Tu scendi dalle stelle','Astro del ciel','Volare','Stella stai'],
 ];
 
+// Spiegazione della risposta giusta, nello stesso ordine di QUIZ
+const NOTE=[
+"Fu costruita apposta, per chiudere la rivalità tra Sydney e Melbourne.",
+"Nasce dal monte Falterona e arriva al mare vicino a Pisa.",
+"Misura circa 370 chilometri quadrati e tocca tre regioni.",
+"Nel 2019 Matera è stata Capitale europea della cultura.",
+"È grande meno di mezzo chilometro quadrato.",
+"La scelse la regina Vittoria nel 1857.",
+"La cittadella inca si trova a circa 2.400 metri di quota.",
+"Il Molise è diventato una regione a sé nel 1963.",
+"Nel punto più stretto misura poco più di 3 chilometri.",
+"È la capitale di uno Stato più a nord del mondo.",
+"Il progetto è di Gaudí e i lavori iniziarono nel 1882.",
+"È capitale dal 1923, al posto di Istanbul.",
+"Da solo copre circa un terzo della superficie terrestre.",
+"Cinque di queste hanno uno statuto speciale.",
+"Il Brasile fu una colonia del Portogallo fino al 1822.",
+"Era luglio, e il primo a metterci piede fu Neil Armstrong.",
+"Cadde il 9 novembre, dopo aver diviso la città per 28 anni.",
+"Era capo provvisorio dello Stato e prese il titolo di presidente nel 1948.",
+"Il 2 giugno votarono anche le donne.",
+"Partì da Quarto, vicino a Genova, nel maggio del 1860.",
+"Per i pagamenti elettronici l'euro esisteva già dal 1999.",
+"Lo fu fino al 1865, poi toccò a Firenze e infine a Roma.",
+"Le tre navi erano la Niña, la Pinta e la Santa María.",
+"Lo inaugurò suo figlio Tito, nell'anno 80.",
+"Ci lavorò per circa quattro anni, dal 1508 al 1512.",
+"La dipinse nel 1889, mentre era ricoverato a Saint-Rémy.",
+"Leonardo la portò con sé in Francia, alla corte di Francesco I.",
+"Potrebbe contenere più di mille volte la Terra.",
+"Fa un giro intorno al Sole in soli 88 giorni.",
+"Viene dalla parola latina aurum.",
+"Da neonati ne abbiamo di più: crescendo, alcune si fondono.",
+"Due spingono il sangue nelle branchie, uno nel resto del corpo.",
+"È circa il 78 per cento dell'aria. L'ossigeno è solo il 21.",
+"Le sue ali sono in realtà mani con le dita lunghissime.",
+"Percorre circa 150 milioni di chilometri.",
+"Così è più facile ritrovarla dopo un incidente.",
+"Trasforma le vibrazioni del terreno in un tracciato.",
+"È l'osso della coscia: misura circa un quarto della nostra altezza.",
+"È solo il 2 per cento del corpo, ma consuma circa il 20 per cento dell'energia.",
+"Aiuta ad assorbire il calcio, che serve alle ossa.",
+"Un solo uovo pesa circa un chilo e mezzo.",
+"Il film vinse tre Oscar nel 1999.",
+"Il film, del 1997, è di James Cameron.",
+"Per viaggiare nel tempo deve toccare le 88 miglia all'ora.",
+"Ha composto più di 400 colonne sonore.",
+"In America esistono decine di città con questo nome.",
+"È il film del 1960 con il bagno nella Fontana di Trevi.",
+"La rossa mostra la verità, la blu fa dimenticare tutto.",
+"Vive al sicuro tra i tentacoli urticanti degli anemoni.",
+"Lo ha inventato e interpretato Paolo Villaggio.",
+"Tokyo, Berlino, Nairobi, Rio: una città per ciascuno.",
+"È un gioco di parole con Central Park.",
+"In Italia lo danno in TV ogni vigilia di Natale.",
+"Lo interpreta Macaulay Culkin, nel 1990.",
+"Il suo grande amico è Buzz Lightyear.",
+"È uscita nel 1975 e dura quasi sei minuti.",
+"Era un prete veneziano, detto il Prete Rosso per i capelli.",
+"Vinsero a Rotterdam con Zitti e buoni.",
+"Era nato a Zanzibar nel 1946.",
+"La portò a Sanremo nel 1983 e arrivò penultimo.",
+"52 sono bianchi e 36 sono neri.",
+"Lì suonarono quasi 300 volte al Cavern Club.",
+"La prima, a Venezia nel 1853, fu un fiasco.",
+"Sono sol, re, la e mi.",
+"È del 1995, nell'album Buon compleanno Elvis.",
+"Tra le cinque linee ci sono quattro spazi.",
+"Quell'anno vinse il Festival insieme a Johnny Dorelli.",
+"Tre stanno in prima linea e tre in seconda.",
+"Nel 1934, nel 1938, nel 1982 e nel 2006.",
+"Come la carta della Gazzetta dello Sport, che creò la corsa.",
+"Per la bandana e l'orecchino. Nel 1998 vinse Giro e Tour.",
+"Questa distanza fu usata per la prima volta a Londra nel 1908.",
+"Con la trasformazione se ne aggiungono altri due.",
+"I cerchi sono blu, giallo, nero, verde e rosso.",
+"Era il numero usato da suo padre Graziano.",
+"Un giro completo dura di solito circa quattro ore.",
+"È l'unico torneo del Grande Slam che si gioca ancora sull'erba.",
+"Le aveva già ospitate nel 1900 e nel 1924.",
+"Il nome viene dalla lingua degli Aztechi.",
+"Si ricava dai fili rossi di un fiore, il croco.",
+"Secondo la tradizione nacque a Firenze, per il conte Negroni.",
+"Si aggiungono crema di sesamo, limone e aglio.",
+"Si usa l'agave blu, coltivata in Messico.",
+"Devono il nome alla casa Savoia.",
+"È il dolce di Pasqua con grano, ricotta e fiori d'arancio.",
+"Nacque in Piemonte, quando il cacao era raro e caro.",
+"Con uova, guanciale e pepe. La panna è vietata!",
+"Gli altri ingredienti sono pomodoro e aglio.",
+"È un'uva bianca coltivata in Veneto e in Friuli.",
+"Un acino per ogni rintocco, per avere fortuna tutto l'anno.",
+"La tradizione è iniziata nel 1907.",
+"Morì il 31 dicembre dell'anno 335.",
+"Lo introdusse nel 1582 per correggere il calendario giuliano.",
+"Alcune isole festeggiano quando in Italia sono le 11 del mattino.",
+"Le parole sono del poeta Robert Burns.",
+"Più cocci trovi davanti alla porta, più amici hai.",
+"L'anno comincia il 6 febbraio 2027.",
+"È un giallo ambientato in un'abbazia del Trecento.",
+"Il suo vero cognome era Lorenzini.",
+"È il poeta latino che scrisse l'Eneide.",
+"Quelli veri sono Dotto, Brontolo, Pisolo, Mammolo, Gongolo, Eolo e Cucciolo.",
+"Per quanto ne sappiamo, Shakespeare non ci è mai stato.",
+"Pippo invece è un suo amico, anche se è un cane pure lui.",
+"Dieci carte per ciascuno dei quattro semi.",
+"Otto per otto: metà chiare e metà scure.",
+"Subito dopo viene Viale dei Giardini.",
+"Se superi il 63, torni indietro dei punti in più.",
+"Nel suo primo gioco, Donkey Kong, era un carpentiere.",
+"È l'unico pezzo che può saltare gli altri.",
+"Attraversa la Russia per circa 3.500 chilometri.",
+"Casablanca è più grande, ma non è la capitale.",
+"È famosa per i moai, le grandi statue di pietra.",
+"Fu ucciso alle Idi di marzo, cioè il 15 marzo.",
+"Regnò solo circa un mese: lo chiamarono il Re di maggio.",
+"Abdicò nel 1917, durante la rivoluzione.",
+"Era norvegese e ne fece più versioni.",
+"Il quadro è conservato all'Aia, nei Paesi Bassi.",
+"La scoprì nel 1928, per caso, grazie a una muffa.",
+"Per questo si usava nei vecchi termometri.",
+"È ancora più duro delle ossa.",
+"Scoprì il fattore di crescita dei nervi.",
+"Uscì nel 1937 e fu un enorme successo.",
+"È del 1948, un capolavoro del neorealismo.",
+"È di Puccini, che morì prima di finirla.",
+"È del 1973, il disco con il prisma in copertina.",
+"Giocava in casa e in finale batté l'Argentina 4 a 2.",
+"Uscì nel 1958, dopo la morte dell'autore.",
+"Era colombiano e vinse il Nobel nel 1982.",
+"Il morto che parla, invece, è il 48.",
+"È la capitale di uno Stato più a sud del mondo.",
+"Per qualche anno si è chiamata Nur-Sultan.",
+"È un piccolo regno tutto in montagna.",
+"Si trova a più di 900 metri di quota.",
+"L'Eufrate scorre più a ovest.",
+"È in Siberia e supera i 1.600 metri di profondità.",
+"In Italia le donne dovettero aspettare più di cinquant'anni.",
+"Fu la sconfitta definitiva di Napoleone.",
+"L'editto diede libertà di culto ai cristiani.",
+"Forse per un enorme scontro avvenuto miliardi di anni fa.",
+"Come le nostre, ma lunghe anche 25 centimetri l'una.",
+"È nell'orecchio e misura circa 3 millimetri.",
+"Prende il nome da un paese della Francia, Les Baux.",
+"Gira intorno a Giove ed è più grande di Mercurio.",
+"Nel quadro il pittore ha ritratto anche sé stesso.",
+"Dafne si sta trasformando in un albero di alloro.",
+"Vinse nel 1960 e dura più di tre ore e mezza.",
+"È uno dei primi grandi film di fantascienza.",
+"Il suo disco più famoso è Kind of Blue.",
+"Il brano più celebre è O Fortuna.",
+"Si tennero ad Atene.",
+"Sono tre tripli venti.",
+"Prende il nome da una località di Cuba.",
+"Il nome ricorda forse la nebbia delle Langhe in autunno.",
+"Si può grigliare senza che si sciolga.",
+"Il diavolo arriva a Mosca con un enorme gatto nero.",
+"Era sarda e vinse il premio per il 1926.",
+"Il numero ricorda la forma di due gambe.",
+"Ne conta più di 260.000, quasi tutte disabitate.",
+"Gli abitanti la chiamano semplicemente Ouaga.",
+"È nota per non avere semafori.",
+"Ne ha 12, grazie alle isole sparse negli oceani.",
+"La concesse re Giovanni Senzaterra.",
+"Abdicò nel 1797, all'arrivo di Napoleone.",
+"La conquistarono gli Ottomani di Maometto II.",
+"Fonde a oltre 3.400 gradi: per questo si usava nelle lampadine.",
+"È il numero di protoni nel suo nucleo.",
+"È una parola greca: unisce tredici e paura.",
+"Di una particella non si possono conoscere insieme posizione e velocità esatte.",
+"È un trittico conservato al Prado di Madrid.",
+"È un film muto sui piloti della Prima guerra mondiale.",
+"È il film in cui un cavaliere gioca a scacchi con la Morte.",
+"L'opera è di Puccini, del 1904.",
+"Alla prima di Parigi, nel 1913, il pubblico si ribellò.",
+"Vinse il Brasile, per la seconda volta di fila.",
+"Prima di diventare ciclista faceva il muratore.",
+"Quello in tubetto di solito è rafano colorato di verde.",
+"In Italia, Spagna e Portogallo fu adottato subito.",
+"Dieci giorni furono cancellati per rimettersi in pari con il Sole.",
+"Il loro anno è anche indietro di circa sette anni rispetto al nostro.",
+"Per il buddismo sono le passioni da cui liberarsi.",
+"Moravia era il cognome della nonna paterna.",
+"Prese il nome da una città tedesca, Stendal.",
+"Il marinaio comparve per la prima volta nel 1967.",
+"Sono ermafrodite, ma per riprodursi di solito si accoppiano in due.",
+"Così si azzera la memoria e spariscono molti errori temporanei.",
+"Con 8 bit si possono scrivere 256 valori diversi.",
+"Il nome viene dai comici inglesi Monty Python.",
+"Si parte da 2 e si raddoppia nove volte.",
+"Dal fisico tedesco Georg Ohm. Il simbolo è la lettera greca omega.",
+"Il server risponde, ma la pagina richiesta non c'è.",
+"Si sommano 8 e 2, le due posizioni accese.",
+"Lo inventò nel 1989, mentre lavorava al CERN di Ginevra.",
+"Per questo dentro si mettono le barre di acciaio.",
+"La 80 è quella di HTTP, senza cifratura.",
+"A ogni passo si scarta metà della lista.",
+"15 per 16, più 15.",
+"È nato come pesce d'aprile nel 1998.",
+"Confronta le forze di inerzia con quelle viscose.",
+"L'alluminio, che sta intorno a 70, si deforma tre volte di più."
+];
+
 // Ordine delle risposte fisso per ogni domanda: così combacia con la voce registrata
 const ordine=(right,wr)=>{const a=[right,...wr];let h=2166136261;for(const c of a.join('|'))h=Math.imul(h^c.charCodeAt(0),16777619);for(let i=3;i>0;i--){h=Math.imul(h^(h>>>15),2246822507)^(h>>>13);const j=(h>>>0)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 // Nomi pronunciabili per gli oggetti e i frutti di "Occhio!"
@@ -2985,7 +3189,7 @@ function cast(){
   if(H.ph==='intro')Object.assign(s,H.info);
   if(Q&&['read','show','open','reveal'].includes(H.ph)){Object.assign(s,{q:Q.id,ty:Q.ty});
     if(H.ph==='open')Object.assign(s,{o:Q.opts,left:Math.max(0,Q.end-now),dur:Q.dur,un:Q.unit,go:Q.go?1:0,a:Object.keys(Q.ans)});
-    if(H.ph==='reveal')Object.assign(s,{ok:Q.okTxt,res:Q.res});}
+    if(H.ph==='reveal')Object.assign(s,{ok:Q.okTxt,res:Q.res,nt:Q.note||''});}
   if(H.ph==='mid'){const e=H.mid;s.left=e.at-now;s.y=e.y}
   H.net.send(s);
 }
@@ -3157,7 +3361,7 @@ const four=(Q,right,wr,fisso)=>{Q.opts=fisso?ordine(right,wr):shuf([right,...wr]
 function make(ty){
   const G=H.G,Q={id:uid(),ty,ans:{},res:{},dur:SET.sec*1000,pts:LPT[G.lvl]};
   if(ty==='quiz'){const my=LS.get('mie',[]);if(G.mie.length&&G.n%6===3){const q=my[G.mie.pop()];if(q){Q.cat='Domanda di casa';Q.t=q[0];four(Q,q[1],q.slice(2));return Q}}
-    const q=pick('quiz',QUIZ,x=>x[0]);Q.cat=q[1];Q.t=q[2];four(Q,q[3],q.slice(4),1)}
+    const q=pick('quiz',QUIZ,x=>x[0]);Q.cat=q[1];Q.t=q[2];four(Q,q[3],q.slice(4),1);Q.note=NOTE[QUIZ.indexOf(q)]||''}
   if(ty==='rebus'){const q=pick('rebus',REBUS,x=>({Film:1.5,Fiaba:1.5,Canzone:3,'Modo di dire':4})[x[0]]);Q.cat='Rebus: '+q[0].toLowerCase();Q.emo=q[1];Q.t='Cosa dicono le faccine?';four(Q,q[2],q.slice(3),1)}
   if(ty==='vf'){const q=pick('vf',VF);Q.cat='Vero o falso?';Q.t=q[0];Q.opts=['Vero','Falso'];Q.right=q[1]?0:1;Q.okTxt=Q.opts[Q.right];Q.note=q[2]}
   if(ty==='stima'){const q=pick('stima',STIMA);Q.cat='A occhio e croce';Q.t=q[0];Q.val=q[1];Q.unit=q[2];Q.dur+=12000;Q.okTxt=(q[1]>999&&q[1]<2100&&!q[2]?String(q[1]):nf(q[1]))+(q[2]?' '+q[2]:'')}
@@ -3203,9 +3407,10 @@ function reveal(){
   if(Q.opts)drawQ(Q,true);
   else shell(`<div class="intro"><p>${esc(Q.ty==='stima'?Q.t:Q.cat)}</p><div class="${Q.okTxt.length>14?'':'huge'}" ${Q.okTxt.length>14?'style="font:400 calc(var(--u)*9)/1.05 var(--tit)"':''}>${esc(Q.okTxt)}</div><div class="near">${Q.rk.slice(0,6).map((p,i)=>`<div style="animation-delay:${.4+i*.15}s">${avatar(p.av,i?'':'g')}${esc(p.name)} ${Q.ty==='riflessi'?Math.round(Q.ans[p.id].v)+' ms':nf(Q.ans[p.id].v)}</div>`).join('')}</div></div>`);
   if(Q.g==='cups')Q.note='';
-  const some=Object.values(Q.res).some(r=>r[0]);some?Snd.ok():Snd.no();if(some)Fx.conf(40);parla([...(some?[]:['Nessuno ha indovinato.']),...(Q.ty==='vf'?[Q.okTxt+'!',Q.note]:Q.opts||Q.ty==='stima'?[giusta(NOMI[Q.okTxt]||Q.okTxt)]:some?['Complimenti!']:[])]);
+  const some=Object.values(Q.res).some(r=>r[0]);some?Snd.ok():Snd.no();if(some)Fx.conf(40);const r0=Date.now(),leg=Voce.ok();H.dopo=()=>parla([...(some?[]:['Nessuno ha indovinato.']),...(Q.ty==='vf'?[Q.okTxt+'!',Q.note]:Q.opts||Q.ty==='stima'?[giusta(NOMI[Q.okTxt]||Q.okTxt)]:some?['Complimenti!']:[]),...(Q.ty==='quiz'&&Q.note&&(!Reg.man||Reg.man[Q.note])?[Q.note]:[])],()=>{if(H.Q===Q&&H.ph==='reveal')after(Math.max(1500,(Q.note?8000:6500)-(Date.now()-r0)*SP),step)});
   setPh('reveal');H.Q.ans=Q.ans;if(H.G.ln%6===0)H.G.brd=1;
-  after(Q.note||!Q.opts?8500:7000,step);
+  // con la voce si va avanti solo a spiegazione finita
+  after(leg?20000:Q.note||!Q.opts?9000:7000,step);H.dopo();
 }
 function board(){
   H.Q=null;H.ph='board';const a=ranked().slice(0,16),mx=Math.max(1,a[0]?.score);
@@ -3313,7 +3518,7 @@ function draw(){
       else h=`<div class="keys v${s.o.length}">${s.o.map((t,i)=>`<button class="key ${K[i]}" data-v="${i}"><b>${LET[i]}</b>${esc(t)}</button>`).join('')}</div>`}
     else if(ph==='reveal'){const ok=r?.[0],pts=r?.[1]||0,st=r?.[2]||0,x=a=>a[rnd(a.length)],did=mine||s.ty==='spremi';rea=ok?'si':pts?'':'no';
       const fr=ok?(st>=3?st+' di fila!':x(['Esatto!','Che cervello!',"Meningi d'oro!",'Fenomeno!','Giustissimo!','Bravissimo cervello!'])):pts?'Niente male':did?x(['Ahia!','Nooo!','Sbagliato!','Cervello spremuto','Quasi…','Meningi in vacanza']):x(['Troppo tardi!','Ti sei addormentato?','Tempo scaduto!']);
-      h=C(fr,`${pts?`<b class="pt">+${nf(pts)}</b>`:''}${ok?'':'Risposta: '+esc(s.ok)+'. '}Sei ${me[4]}° su ${s.pl.length}.`,ok||pts?'g':did?'s':'t')}
+      h=C(fr,`${pts?`<b class="pt">+${nf(pts)}</b>`:''}${ok?'':'Risposta: '+esc(s.ok)+'. '}Sei ${me[4]}° su ${s.pl.length}.${s.nt?`<span class="nt">${esc(s.nt)}</span>`:''}`,ok||pts?'g':did?'s':'t')}
     else if(ph==='board')h=C(me[4]+'° posto',`${nf(me[3])} punti`,me[4]===1?'g':'');
     else if(ph==='fine')h=C(me[4]===1?'Hai vinto!':me[4]+'° posto',`${nf(me[3])} punti. ${me[4]===1?'Meningi spremute alla perfezione.':'La rivincita è dietro l\'angolo.'}`,me[4]<4?'g':'');
     else if(ph==='pause')h=C('Pausa','Si riparte tra poco.');
